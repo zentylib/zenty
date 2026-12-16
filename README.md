@@ -9,10 +9,26 @@
 
 Zenty gives you two store creators for Zustand: `createEntitiesStore` for lists and `createEntityStore` for a single object. Each store comes with typed CRUD actions and `loading`, `loaded` and `error` state, so you define it in one line instead of writing the same boilerplate for every resource.
 
-For more examples and advanced usage, visit our <a href="https://github.com/zentylib/zenty" target="_blank" rel="noopener noreferrer">GitHub repository</a> or try our <a href="https://zentylib.com" target="_blank" rel="noopener noreferrer">interactive demo</a>.
+Try it in the [interactive demo](https://zentylib.com). Source and issues: [github.com/zentylib/zenty](https://github.com/zentylib/zenty).
+
+## When to use it
+
+Zenty is for data that lives in the client: lists and objects you create, edit and delete in the browser, such as drafts, carts, local-first lists, settings or state you `persist`. It does not fetch, cache or refetch. If your list is a copy of server data, a server-state library is the better fit.
+
+| | Fetches and caches | Storage | `loading` / `error` built in | Best for |
+| --- | --- | --- | --- | --- |
+| Plain Zustand | No | Up to you | You write it | Small stores and custom logic |
+| **Zenty** | No | Array | Yes | CRUD on client state in Zustand |
+| Redux Toolkit `createEntityAdapter` | No (RTK Query does) | Normalized (`ids` + `entities`) | No, you add it to the slice | Apps already on Redux |
+| TanStack Query | Yes | Cache per query | Yes | Server state |
+
+What Zenty handles that hand-written stores often get wrong: `addMany` rejects duplicate IDs, `update` and `delete` on a missing ID set `error` instead of doing nothing, `loading` ends on every write, `persist` and `partialize` are typed, and deep merge keeps `Date`, `Map` and `Set` intact.
+
+Entities are stored as an array, so `find`, `has`, `update` and `delete` scan the list. That is fine for hundreds of items. For very large collections, a normalized store is the better choice.
 
 ## Table of Contents
 
+- [When to use it](#when-to-use-it)
 - [Installation](#installation)
 - [Quick Start](#quick-start)
 - [API Reference](#api-reference)
@@ -59,14 +75,12 @@ const useProductStore = createEntitiesStore<Product>();
 
 // Use in your React component
 function ProductList() {
-  const { 
-    entities, 
-    loading, 
-    error, 
-    add, 
-    update, 
-    delete: deleteProduct 
-  } = useProductStore();
+  // Select what the component renders, as with any Zustand store
+  const products = useProductStore((s) => s.entities);
+  const loading = useProductStore((s) => s.loading);
+  const error = useProductStore((s) => s.error);
+  const add = useProductStore((s) => s.add);
+  const deleteProduct = useProductStore((s) => s.delete);
 
   const handleAddProduct = () => {
     add({
@@ -84,7 +98,7 @@ function ProductList() {
       
       <button onClick={handleAddProduct}>Add Product</button>
       
-      {entities.map(product => (
+      {products.map(product => (
         <div key={product.id}>
           <h3>{product.name}</h3>
           <p>Price: ${product.price}</p>
@@ -97,6 +111,18 @@ function ProductList() {
   );
 }
 ```
+
+Use one selector per value, or `useShallow` to pick several at once:
+
+```typescript
+import { useShallow } from 'zustand/react/shallow';
+
+const { entities, loading, error } = useProductStore(
+  useShallow((s) => ({ entities: s.entities, loading: s.loading, error: s.error }))
+);
+```
+
+Calling `useProductStore()` without a selector also works, but the component then re-renders on every change to the store.
 
 ### Managing Single Entities with createEntityStore
 
@@ -119,7 +145,8 @@ const useUserStore = createEntityStore<User>({
 });
 
 function UserProfile() {
-  const { entity: user, loading, set, update } = useUserStore();
+  const user = useUserStore((s) => s.entity);
+  const update = useUserStore((s) => s.update);
 
   const updateTheme = (theme: 'light' | 'dark') => {
     update({
@@ -355,7 +382,7 @@ const useSettingsStore = createEntityStore<Settings>({
 });
 
 // This will only update the theme, keeping language intact.
-// Outside components use getState(); inside, `const { update } = useSettingsStore()`.
+// Outside components use getState(); inside, `const update = useSettingsStore((s) => s.update)`.
 useSettingsStore.getState().update({ ui: { theme: 'dark' } });
 ```
 
@@ -490,28 +517,25 @@ async function createProduct(product: Omit<Product, 'id'>) {
 
 ## Best Practices
 
-### 1. Use TypeScript
+### 1. Select only what a component renders
 
-Always define your entity interfaces for better type safety:
+A selector keeps a component from re-rendering when unrelated parts of the store change.
+Derived values work too:
 
 ```typescript
-interface Product {
-  id: string;
-  name: string;
-  price: number;
-  category: string;
-}
-
-const useProductStore = createEntitiesStore<Product>();
+const count = useProductStore((s) => s.entities.length);
+const product = useProductStore((s) => s.entities.find((p) => p.id === productId));
 ```
 
 ### 2. Handle Loading States
 
-Always handle loading and error states in your components:
+Render loading and error states in your components:
 
 ```typescript
 function ProductList() {
-  const { entities, loading, error } = useProductStore();
+  const { entities, loading, error } = useProductStore(
+    useShallow((s) => ({ entities: s.entities, loading: s.loading, error: s.error }))
+  );
   
   if (loading) return <LoadingSpinner />;
   if (error) return <ErrorMessage error={error} />;
