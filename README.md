@@ -7,7 +7,7 @@
 
 **Type-safe CRUD stores for Zustand in one line.**
 
-Zenty is a powerful Zustand-based library that simplifies CRUD operations with elegant state management. It provides two main store creators for different use cases.
+Zenty gives you two store creators for Zustand: `createEntitiesStore` for lists and `createEntityStore` for a single object. Each store comes with typed CRUD actions and `loading`, `loaded` and `error` state, so you define it in one line instead of writing the same boilerplate for every resource.
 
 For more examples and advanced usage, visit our <a href="https://github.com/zentylib/zenty" target="_blank" rel="noopener noreferrer">GitHub repository</a> or try our <a href="https://zentylib.com" target="_blank" rel="noopener noreferrer">interactive demo</a>.
 
