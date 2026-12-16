@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-16
+
+### Documentation
+- README examples read the store through selectors (`useStore((s) => s.entities)`, `useShallow` for several values) instead of subscribing to the whole store, and explain why.
+- New "When to use it" section: what zenty is for, what it does not do (fetching, caching), and a comparison with plain Zustand, Redux Toolkit `createEntityAdapter` and TanStack Query.
+- Shorter, more specific introduction and Best Practices.
+
+No code changes. This release republishes the package so npm shows the updated README.
+
 ## [1.1.0] - 2026-11-19
 
 ### Added
